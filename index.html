@@ -41,7 +41,7 @@ button:focus-visible{outline:4px solid var(--ring);outline-offset:2px}
 .opts select{font:inherit;font-size:1rem;color:var(--ink);background:var(--card);border:3px solid var(--c);border-radius:14px;min-height:48px;padding:0 10px;width:100%}
 .opts select:focus-visible{outline:4px solid var(--ring);outline-offset:2px}
 .inst{margin-top:14px;background:var(--card);border-radius:18px;padding:12px 16px;font-size:.95rem}
-.inst summary{cursor:pointer;font-weight:700;color:var(--c);min-height:32px;display:flex;align-items:center}
+.inst{text-align:center}
 .inst p{margin:8px 0 0;color:var(--muted);line-height:1.5}
 .stage{background:var(--card);border-radius:28px;padding:18px;text-align:center;position:relative;overflow:hidden}
 .big{font-size:5.5rem;line-height:1;font-weight:700;color:var(--a);min-height:1.1em}
@@ -93,12 +93,10 @@ button:focus-visible{outline:4px solid var(--ring);outline-offset:2px}
 <div class="choices hidden" id="choices"></div>
 <button class="act" id="next">Nouveau dessin</button>
 </section>
-<details class="inst">
-<summary>📲 Installer sur l’écran d’accueil</summary>
-<p><b>iPhone / iPad (Safari)</b> : touche le bouton Partager, puis « Sur l’écran d’accueil ».</p>
-<p><b>Android (Chrome)</b> : touche le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</p>
-<p>L’appli s’ouvrira ensuite en plein écran, comme une vraie application.</p>
-</details>
+<section class="inst" id="instBox">
+<button class="act" id="inst" type="button">📲 Installer l’appli</button>
+<p id="diag" aria-live="polite"></p>
+</section>
 </main>
 
 <script>
@@ -220,6 +218,23 @@ drawSel.value=st.pick;
 drawSel.onchange=function(){st.pick=drawSel.value;try{localStorage.setItem('jc-pick',st.pick)}catch(e){}newRound()};
 $('t1').onclick=function(){setMode(1)};
 $('t2').onclick=function(){setMode(2)};
+var deferred=null,box=$('instBox'),dg=$('diag');
+var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+function hideInst(){box.classList.add('hidden')}
+if(standalone)hideInst();
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e});
+window.addEventListener('appinstalled',hideInst);
+$('inst').onclick=function(){
+  if(deferred){
+    deferred.prompt();
+    deferred.userChoice.then(function(c){if(c&&c.outcome==='accepted')hideInst();deferred=null});
+  }else if(ios){
+    dg.textContent='Touche Partager ⬆️ puis « Sur l’écran d’accueil ».';
+  }else{
+    dg.textContent='Touche le menu ⋮ de Chrome puis « Installer l’application ».';
+  }
+};
 next.onclick=newRound;
 newRound();
 })();
