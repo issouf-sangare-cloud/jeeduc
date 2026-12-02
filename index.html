@@ -93,7 +93,7 @@ button:focus-visible{outline:4px solid var(--ring);outline-offset:2px}
 <div class="choices hidden" id="choices"></div>
 <button class="act" id="next">Nouveau dessin</button>
 </section>
-<section class="inst" id="instBox">
+<section class="inst">
 <button class="act" id="inst" type="button">📲 Installer l’appli</button>
 <p id="diag" aria-live="polite"></p>
 </section>
@@ -218,22 +218,26 @@ drawSel.value=st.pick;
 drawSel.onchange=function(){st.pick=drawSel.value;try{localStorage.setItem('jc-pick',st.pick)}catch(e){}newRound()};
 $('t1').onclick=function(){setMode(1)};
 $('t2').onclick=function(){setMode(2)};
-var deferred=null,box=$('instBox'),dg=$('diag');
-var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
-var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-function hideInst(){box.classList.add('hidden')}
-if(standalone)hideInst();
+var deferred=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e});
-window.addEventListener('appinstalled',hideInst);
+window.addEventListener('appinstalled',function(){$('diag').textContent='✅ Appli installée !'});
+function diag(){
+  var out=[],d=$('diag');
+  if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches){d.textContent='✅ L’appli est déjà installée.';return}
+  function chk(url,ok,ko){return fetch(url,{cache:'no-store'}).then(function(r){out.push(r.ok?ok:ko)},function(){out.push(ko)})}
+  d.textContent='Vérification…';
+  chk('manifest.webmanifest','✅ Manifest trouvé','❌ manifest.webmanifest introuvable')
+  .then(function(){return chk('icon-512.png','✅ Icônes trouvées','❌ icon-512.png introuvable')})
+  .then(function(){return chk('sw.js','✅ sw.js trouvé','❌ sw.js introuvable')})
+  .then(function(){return navigator.serviceWorker?navigator.serviceWorker.getRegistration().then(function(g){out.push(g?'✅ Service worker actif':'❌ Service worker non enregistré')}):out.push('❌ Service worker non pris en charge')})
+  .then(function(){
+    out.push(location.protocol==='https:'?'✅ Adresse sécurisée':'❌ Il faut une adresse https');
+    out.push('Si tout est ✅ : ouvre cette adresse directement dans Chrome (pas dans une mini-fenêtre), puis menu ⋮ → « Installer l’application ».');
+    d.innerHTML=out.join('<br>');
+  });
+}
 $('inst').onclick=function(){
-  if(deferred){
-    deferred.prompt();
-    deferred.userChoice.then(function(c){if(c&&c.outcome==='accepted')hideInst();deferred=null});
-  }else if(ios){
-    dg.textContent='Touche Partager ⬆️ puis « Sur l’écran d’accueil ».';
-  }else{
-    dg.textContent='Touche le menu ⋮ de Chrome puis « Installer l’application ».';
-  }
+  if(deferred){deferred.prompt();deferred=null}else diag();
 };
 next.onclick=newRound;
 newRound();
