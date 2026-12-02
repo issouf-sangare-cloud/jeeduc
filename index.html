@@ -22,7 +22,7 @@ html{color-scheme:light dark;scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Fredoka","Trebuchet MS",system-ui,sans-serif;font-weight:500;min-height:100dvh;display:flex;justify-content:center;-webkit-tap-highlight-color:transparent}
 main{width:100%;max-width:560px;padding:12px 16px 32px}
 header{display:flex;align-items:center;justify-content:center;position:relative;margin:4px 0 12px}
-h1{font-size:1.7rem;margin:0;text-align:center}
+h1{font-size:1.5rem;margin:0;text-align:center}
 .snd{position:absolute;right:0;width:44px;height:44px;border-radius:50%;background:var(--card);font-size:1.3rem}
 .tabs,.levels{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
 button{font:inherit;color:inherit;cursor:pointer;border:0}
@@ -85,7 +85,7 @@ button:focus-visible{outline:4px solid var(--ring);outline-offset:2px}
 .zbar .act{margin-top:0}
 .act.sec{background:var(--c)}
 .act.sec[aria-pressed="true"]{outline:4px solid var(--ring);outline-offset:2px}
-header .who-btn{position:absolute;left:0;height:44px;max-width:110px;padding:0 12px;border-radius:999px;background:var(--card);font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .who-btn{position:absolute;left:0;height:44px;max-width:84px;padding:0 12px;border-radius:999px;background:var(--card);font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .who .box{width:100%;max-width:420px;background:var(--card);border-radius:28px;padding:24px 20px;text-align:center}
 .who h2{margin:0 0 6px;font-size:1.6rem}
@@ -246,8 +246,8 @@ function answer(v,btn){
   if(v===st.n){
     st.locked=true;st.score++;
     btn.classList.add('good');
-    setBig('😀');word.textContent=WORDS[st.n];msg.textContent='Bravo'+sfx()+' ! '+st.n+' !';
-    speak('Bravo'+sfx()+' ! '+WORDS[st.n]);
+    setBig('😀');word.textContent=WORDS[st.n];msg.textContent='Bravo'+sfx()+' !';
+    speak('Bravo'+sfx()+' !');
     burst();renderScore();
     setTimeout(newRound,1800);
   }else{
@@ -305,8 +305,9 @@ function zUpdate(){
   stopCount();
   var n=sticks.length;setBig(n);word.textContent=numWord(n);
   if(defiOn){
-    if(n===target){msg.textContent='Bravo'+sfx()+' ! '+n+' !';speak('Bravo'+sfx()+' ! '+numWord(n));burst();setTimeout(function(){if(defiOn&&sticks.length===target)newDefi()},2200);return}
-    msg.textContent=n>target?'Reprends'+sfx()+' : trop ! Touche-en un pour l’enlever.':'Pose '+nm(target)+'. Tu en as '+n+'.';
+    if(n===target){msg.textContent='Bravo'+sfx()+' !';speak('Bravo'+sfx()+' !');burst();setTimeout(function(){if(defiOn&&sticks.length===target)newDefi()},2200);return}
+    if(n>target){msg.textContent='Reprends'+sfx()+' : trop ! Touche-en un pour l’enlever.';speak('Reprends'+sfx());return}
+    msg.textContent='Pose '+nm(target)+'. Tu en as '+n+'.';
   }else if(n>0&&zone.querySelector('.stk.g')&&zone.querySelector('.stk:not(.g)')){
     var nb=zone.querySelectorAll('.stk.g').length,na=n-nb;
     msg.textContent=na+' + '+nb+' = '+n;
@@ -425,10 +426,20 @@ function wDraw(){
 }
 function setLock(){$('wmbox').classList.toggle('hidden',!wIn);var b=$('wlock');b.textContent=wIn?'🔒 Dans le chiffre':'🔓 Libre';b.setAttribute('aria-pressed',wIn)}
 function wpt(e){var r=wc.getBoundingClientRect();return [(e.clientX-r.left)*300/r.width,(e.clientY-r.top)*300/r.height]}
-wc.addEventListener('pointerdown',function(e){if(wlock){e.preventDefault();return}clearTimeout(wtimer);pen=[wpt(e)];strokes.push(pen);try{wc.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();$('wnext').classList.remove('glow');wDraw()});
-wc.addEventListener('pointermove',function(e){if(!pen)return;pen.push(wpt(e));wDraw()});
-wc.addEventListener('pointerup',function(){if(!pen)return;pen=null;clearTimeout(wtimer);wtimer=setTimeout(wAuto,1300)});
-wc.addEventListener('pointercancel',function(){pen=null;clearTimeout(wtimer);wtimer=setTimeout(wAuto,1300)});
+var wdown=false,wmd=null;
+function buildMask(){var m=wm.getContext('2d');m.globalCompositeOperation='source-over';m.clearRect(0,0,300,300);glyph(m,'#000',wMar);try{wmd=m.getImageData(0,0,300,300).data}catch(e){wmd=null}}
+function inMask(p){if(!wIn||!wmd)return true;var x=Math.round(p[0]),y=Math.round(p[1]);if(x<0||y<0||x>299||y>299)return false;return wmd[(y*300+x)*4+3]>100}
+function wAdd(p){if(!inMask(p)){pen=null;return}if(!pen){pen=[];strokes.push(pen)}pen.push(p)}
+wc.addEventListener('pointerdown',function(e){
+  e.preventDefault();if(wlock)return;
+  clearTimeout(wtimer);wdown=true;pen=null;if(wIn)buildMask();
+  try{wc.setPointerCapture(e.pointerId)}catch(x){}
+  wAdd(wpt(e));$('wnext').classList.remove('glow');wDraw();
+});
+wc.addEventListener('pointermove',function(e){if(!wdown)return;wAdd(wpt(e));wDraw()});
+function wEnd(){if(!wdown)return;wdown=false;pen=null;clearTimeout(wtimer);wtimer=setTimeout(wAuto,1300)}
+wc.addEventListener('pointerup',wEnd);
+wc.addEventListener('pointercancel',wEnd);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(st.mode===4)wDraw()});
 
 function renderDigits(){
@@ -443,30 +454,36 @@ function renderDigits(){
 }
 function pickNext(){var best=1,bs=99;for(var k=1;k<=wmax;k++){var d=((cur-1+k)%wmax)+1,v=wbest[d]||0;if(v<bs){bs=v;best=d}}return best}
 function setDigit(d,say){
-  clearTimeout(wtimer);wFactStop();wlock=false;cur=d;strokes=[];pen=null;setBig(d);word.textContent=WORDS[d];
+  clearTimeout(wtimer);wFactStop();wlock=false;wdown=false;cur=d;strokes=[];pen=null;setBig(d);word.textContent=WORDS[d];
   msg.textContent='Suis le chiffre gris avec ton doigt.';
   $('wnext').classList.remove('glow');renderDigits();wDraw();
   if(say)speak('Écris le '+WORDS[d]);
 }
 function layer(fn){var c=document.createElement('canvas');c.width=c.height=300;var x=c.getContext('2d');fn(x);return x.getImageData(0,0,300,300).data}
 function wCheck(){
-  if(!strokes.length){msg.textContent='Dessine d’abord avec ton doigt.';speak('Dessine avec ton doigt');return}
+  if(!strokes.length)return 0;
+  var two=cur>=10,ero=two?10:14,stem=two?37:51;
   var G=layer(function(x){glyph(x,'#000')}),
-      D=layer(function(x){if(wIn)inkIn(x,16,'#000');else paintStrokes(x,16,'#000')}),
-      A=layer(function(x){paintStrokes(x,56,'#000')}),
+      K=layer(function(x){glyph(x,'#000');x.globalCompositeOperation='destination-out';x.lineWidth=ero*2;x.lineJoin='round';x.strokeStyle='#000';x.strokeText(String(cur),150,158)}),
+      D=layer(function(x){paintStrokes(x,16,'#000')}),
+      A=layer(function(x){paintStrokes(x,28,'#000')}),
       C=layer(function(x){glyph(x,'#000',wIn?Math.max(30,wMar+12):30)});
-  var g=0,gc=0,d=0,dc=0;
+  var g=0,k=0,kc=0,d=0,dc=0;
   for(var i=3;i<G.length;i+=4){
-    if(G[i]>100){g++;if(A[i]>100)gc++}
+    if(G[i]>100)g++;
+    if(K[i]>100){k++;if(A[i]>100)kc++}
     if(D[i]>100){d++;if(C[i]>100)dc++}
   }
-  var cov=g?gc/g:0,pre=d?dc/d:0,n=(cov>=.85&&pre>=.8)?3:(cov>=.7&&pre>=.65)?2:(cov>=.5&&pre>=.5)?1:0;
+  var cov=k?kc/k:0,pre=d?dc/d:0,dens=(g&&d)?d/g/(16/stem):0;
+  var n=(cov>=.85&&pre>=.8)?3:(cov>=.7&&pre>=.65)?2:(cov>=.5&&pre>=.5)?1:0;
+  var hi=two?1.45:1.9,mid=two?1.3:1.45,many=dens>hi;
+  if(many)n=0;else if(dens>mid)n=Math.min(n,2);
   word.textContent=n?Array(n+1).join('⭐'):WORDS[cur];
-  if(n>=2){burst()}
-  if(n===3){msg.textContent='Bravo'+sfx()+' ! Très beau '+cur+' !';speak('Bravo'+sfx()+' ! Très beau '+WORDS[cur]);$('wnext').classList.add('glow')}
-  else if(n===2){msg.textContent='Bravo'+sfx()+' ! Presque parfait !';speak('Bravo'+sfx()+' !')}
-  else if(cov<pre){msg.textContent='Reprends'+sfx()+' : il manque un bout du chiffre.';speak('Reprends'+sfx()+', il manque un bout')}
-  else{msg.textContent='Reprends'+sfx()+' : tu sors du chiffre. Va plus doucement.';speak('Reprends'+sfx()+', va plus doucement')}
+  if(n>=2)burst();
+  if(n>=2){msg.textContent='Bravo'+sfx()+' !'+(n===3?' Très beau !':' Presque parfait !');speak('Bravo'+sfx()+' !')}
+  else if(many){msg.textContent='Reprends'+sfx()+' : trop de traits. Suis le chiffre doucement.';speak('Reprends'+sfx())}
+  else if(cov<pre){msg.textContent='Reprends'+sfx()+' : il manque un bout du chiffre.';speak('Reprends'+sfx())}
+  else{msg.textContent='Reprends'+sfx()+' : tu sors du chiffre. Va plus doucement.';speak('Reprends'+sfx())}
   if(n>(wbest[cur]||0)){wbest[cur]=n;try{localStorage.setItem('jc-wr',JSON.stringify(wbest))}catch(e){}}
   renderDigits();
   return n;
@@ -494,7 +511,7 @@ function wFactStop(){clearTimeout(wfact);wfact=null}
 function wAuto(){
   wtimer=null;
   var pts=0;strokes.forEach(function(q){pts+=q.length});
-  if(!strokes.length||pts<4){strokes=[];wDraw();return}
+  if(pts<4){strokes=[];pen=null;if(wIn)msg.textContent='Écris dans le chiffre gris.';wDraw();return}
   wlock=true;
   var n=wCheck();
   var f=n>=2?FACTS[cur]:null;
@@ -504,7 +521,7 @@ function wAuto(){
   wtimer=setTimeout(function(){
     wtimer=null;wlock=false;
     if(n>=2)setDigit(pickNext(),true);
-    else{strokes=[];pen=null;msg.textContent='Suis le chiffre gris avec ton doigt.';word.textContent=WORDS[cur];wDraw();speak('Écris le '+WORDS[cur])}
+    else{strokes=[];pen=null;msg.textContent='Suis le chiffre gris avec ton doigt.';word.textContent=WORDS[cur];wDraw()}
   },f?8500:(n>=2?3000:2600));
 }
 $('wchk').onclick=wCheck;
