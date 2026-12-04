@@ -97,8 +97,27 @@ header .who-btn{position:absolute;left:0;height:44px;max-width:84px;padding:0 12
 .sl{display:block;width:100%;max-width:340px;aspect-ratio:1;margin:0 auto 12px;border-radius:16px;border:10px solid #8b5a2b;background:#2f4f46;box-shadow:inset 0 0 18px rgba(0,0,0,.45);touch-action:none;cursor:crosshair}
 .big svg{height:1em;width:auto;display:block;margin:auto}
 .pk svg{height:1.5em;width:auto;display:block;margin:auto}
+.guide{background:var(--card);border-radius:18px;padding:12px 14px;margin-bottom:12px}
+.gbub{display:flex;gap:10px;align-items:center}
+.gowl{font-size:2.4rem;line-height:1}
+.gbub p{margin:0;font-size:1.05rem;line-height:1.4;text-align:left}
+.gbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.gbar .act,#gshow{margin-top:0;padding:8px 16px;min-height:44px;font-size:.95rem}
+#gshow{display:block;margin:0 auto 12px}
+.ch.ev{padding:10px 4px;min-height:84px;display:flex;align-items:center;justify-content:center}
+.ch.ev svg{height:3rem;width:auto;display:block}
+.ch.cl{border:4px solid rgba(255,255,255,.4)}
+.ch.cl.good{outline:6px solid var(--ok);outline-offset:2px}
+.eg{font-size:1.3rem;line-height:1.15;word-break:break-all;max-width:100%}
+.evlog{background:var(--bg);border-radius:16px;padding:10px 14px;margin:14px 0 10px;text-align:left;font-size:.9rem}
+.evlog h3{margin:0 0 8px;font-size:1rem}
+.evr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-bottom:8px}
+.evr small{color:var(--muted);font-size:.85rem}
+.evb{grid-column:1/3;height:8px;border-radius:4px;background:var(--card);overflow:hidden}
+.evb i{display:block;height:100%;background:var(--ok)}
 .zcol .ck{box-shadow:inset 0 0 0 2px rgba(0,0,0,.3)}
-@media (max-width:380px){header{padding:0 76px}h1{font-size:1.15rem}header .who-btn{max-width:72px;padding:0 8px;font-size:.85rem}.tabs{gap:4px}.tab{font-size:.78rem;padding:12px 0}}
+@media (max-width:380px){header{padding:0 76px}h1{font-size:1.15rem}header .who-btn{max-width:72px;padding:0 8px;font-size:.85rem}}
+@media (max-width:460px){.tabs{flex-wrap:wrap}.tab{flex:1 1 28%;font-size:.9rem}}
 @keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @keyframes pop{50%{transform:scale(1.25)}}
 @keyframes glow{50%{transform:scale(1.07)}}
@@ -120,7 +139,17 @@ header .who-btn{position:absolute;left:0;height:44px;max-width:84px;padding:0 12
 <button class="tab" id="t3" aria-pressed="false">Je pose</button>
 <button class="tab" id="t4" aria-pressed="false">J’écris</button>
 <button class="tab" id="t5" aria-pressed="false">Ardoise</button>
+<button class="tab" id="t6" aria-pressed="false">Éveil</button>
 </div>
+<section class="guide" id="guide" aria-label="Guide">
+<div class="gbub"><span class="gowl" aria-hidden="true">🦉</span><p id="gtxt" aria-live="polite"></p></div>
+<div class="gbar">
+<button class="act sec" id="gsay" type="button">🔈 Écouter</button>
+<button class="act" id="gnext" type="button">Suivant ▶</button>
+<button class="act sec" id="ghide" type="button" aria-label="Cacher le guide">✖</button>
+</div>
+</section>
+<button class="act sec hidden" id="gshow" type="button">🦉 Guide</button>
 <div class="opts">
 <label>Âge<select id="age"></select></label>
 <label>Dessin<select id="draw"></select></label>
@@ -150,6 +179,12 @@ header .who-btn{position:absolute;left:0;height:44px;max-width:84px;padding:0 12
 <button class="act" id="zcnt" type="button">👆 Compte-les</button>
 <button class="act" id="zdef" type="button">🎯 Défi</button>
 <button class="act sec" id="zclr" type="button">🗑️ Tout effacer</button>
+</div>
+<div class="hidden" id="evbox">
+<label class="zmax">Je découvre<select id="evset"></select></label>
+<div class="choices ev" id="evch"></div>
+<section class="evlog" id="evlog"></section>
+<button class="act sec" id="evrst" type="button">Remettre à zéro</button>
 </div>
 <div class="hidden" id="slbox">
 <label class="zmax">Je m’entraîne<select id="slset"></select></label>
@@ -295,11 +330,11 @@ function renderScore(){
 function setMode(m){
   clearTimeout(wtimer);clearTimeout(wfact);clearTimeout(rtimer);clearTimeout(dtimer);wlock=false;wdown=false;
   stopCount();defiOn=false;$('zdef').textContent='🎯 Défi';
-  st.mode=m;
+  st.mode=m;gstep=0;gRender();
   $('t1').setAttribute('aria-pressed',m===1);
   $('t2').setAttribute('aria-pressed',m===2);
   $('t3').setAttribute('aria-pressed',m===3);
-  $('t4').setAttribute('aria-pressed',m===4);$('t5').setAttribute('aria-pressed',m===5);$('slbox').classList.toggle('hidden',m!==5);
+  $('t4').setAttribute('aria-pressed',m===4);$('t5').setAttribute('aria-pressed',m===5);$('t6').setAttribute('aria-pressed',m===6);$('evbox').classList.toggle('hidden',m!==6);$('slbox').classList.toggle('hidden',m!==5);
   choices.classList.toggle('hidden',m!==2);
   score.classList.toggle('hidden',m!==2&&m!==4);
   document.querySelector('.opts').classList.toggle('hidden',m>=3);
@@ -309,6 +344,7 @@ function setMode(m){
   $('zmaxbox').classList.toggle('hidden',m!==3);
   $('zcol').classList.toggle('hidden',m!==3);
   stopSpeech();
+  if(m===6){grid.classList.add('hidden');next.classList.add('hidden');evOpen();return}
   if(m===5){grid.classList.add('hidden');next.classList.add('hidden');slOpen();return}
   if(m===4){grid.classList.add('hidden');next.classList.add('hidden');setDigit(pickNext(),true);return}
   if(m===3){
@@ -670,6 +706,97 @@ $('slsay').onclick=function(){if(slTxt)speak(slTxt)};
 $('slclr').onclick=function(){slSt=[];slDraw()};
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(st.mode===5)slDraw()});
 
+/* Guide : la chouette explique chaque onglet */
+var GD={
+1:['Ici, on apprend à compter les dessins.','Touche chaque dessin, un par un. Je dis le nombre à chaque fois.','Quand tu as fini, appuie sur «\u00A0Encore\u00A0!» pour un nouveau dessin.'],
+2:['Ici, on joue avec les nombres.','Touche les dessins pour les compter.','Puis choisis le bon nombre parmi les trois. Chaque bonne réponse donne une étoile ⭐.'],
+3:['Ici, tu poses des objets où tu veux.','Touche l’espace pour en poser un. Touche un objet pour l’enlever.','Appuie sur «\u00A0Compte-les\u00A0» et je compte avec toi. Essaie aussi le «\u00A0Défi\u00A0».'],
+4:['Ici, tu apprends à écrire les chiffres.','Choisis un chiffre en haut.','Suis le chiffre gris avec ton doigt, en partant du point vert. Si tu écris bien, tu gagnes des étoiles ⭐.'],
+6:['Ici, on découvre plein de choses : les couleurs, les formes, les lettres et les nombres.','Écoute la question, puis touche la bonne réponse.','Quand tu réussis trois fois de suite, les questions deviennent un peu plus difficiles.'],
+5:['Ici, tu t’entraînes à la craie sur l’ardoise.','Choisis ce que tu veux écrire\u00A0: des chiffres, des lettres ou des formes.','Suis le modèle avec ton doigt, en partant du point vert. Tu peux changer de craie ou effacer avec l’éponge.']
+},gstep=0,gon=true;
+try{gon=localStorage.getItem('jc-guide')!=='0'}catch(e){}
+function gRender(){var a=GD[st.mode];gstep%=a.length;$('gtxt').textContent=a[gstep];$('gnext').textContent=gstep<a.length-1?'Suivant ▶':'Revoir ↺';$('guide').classList.toggle('hidden',!gon);$('gshow').classList.toggle('hidden',gon)}
+function gSave(){try{localStorage.setItem('jc-guide',gon?'1':'0')}catch(e){}}
+$('gnext').onclick=function(){gstep++;gRender();speak($('gtxt').textContent)};
+$('gsay').onclick=function(){speak($('gtxt').textContent)};
+$('ghide').onclick=function(){gon=false;gSave();stopSpeech();gRender()};
+$('gshow').onclick=function(){gon=true;gSave();gRender()};
+gRender();
+
+/* Éveil : couleurs, formes, lettres, plus ou moins, suites de nombres */
+var EVD=[['col','🎨','Les couleurs'],['for','🔷','Les formes'],['let','🔤','Les lettres'],['cmp','⚖️','Plus ou moins'],['suit','🔢','Les nombres'],['mix','🎲','Tout mélangé']];
+var COL=[['rouge','#e5484d'],['bleu','#2f6fe4'],['jaune','#facc15'],['vert','#2e9e5b'],['orange','#f97316'],['violet','#8b5cf6'],['rose','#ec4899'],['marron','#8b5a2b']];
+var SHS=[['cercle','le cercle','<circle cx="50" cy="50" r="40"/>'],['carré','le carré','<rect x="12" y="12" width="76" height="76"/>'],['triangle','le triangle','<polygon points="50,10 92,88 8,88"/>'],['rectangle','le rectangle','<rect x="4" y="24" width="92" height="52"/>'],['étoile','l’étoile','<polygon points="50,6 61,38 95,38 67,58 78,92 50,71 22,92 33,58 5,38 39,38"/>'],['losange','le losange','<polygon points="50,6 94,50 50,94 6,50"/>'],['cœur','le cœur','<path d="M50 88C10 56 6 26 28 18C40 14 48 22 50 30C52 22 60 14 72 18C94 26 90 56 50 88Z"/>']];
+var EVP={};try{EVP=JSON.parse(localStorage.getItem('jc-ev')||'{}')||{}}catch(e){EVP={}}
+var evDom='mix',evQ=null,evTry=0,evCur='col',evLock=false,evT=null;
+try{var ed=localStorage.getItem('jc-evdom');if(EVD.some(function(x){return x[0]===ed}))evDom=ed}catch(e){}
+function evp(d){return EVP[d]||(EVP[d]={l:1,ok:0,n:0,s:0,f:0})}
+function evSave(){try{localStorage.setItem('jc-ev',JSON.stringify(EVP))}catch(e){}}
+function rng(k){var a=[];for(var i=0;i<k;i++)a.push(i);return a}
+function shuf(a){return a.slice().sort(function(){return Math.random()-.5})}
+function evOpts(P,a,n){var o=shuf(P.filter(function(x){return x!==a})).slice(0,n-1);o.push(a);return shuf(o)}
+function evMake(d,l){
+  var n=l+1,cols=n>3?2:n,i,P,a;
+  if(d==='col'){P=rng(l===1?4:l===2?6:8);a=P[rnd(0,P.length-1)];
+    return {ans:a,big:'🎨',text:'Touche le '+COL[a][0]+'.',say:'Touche le '+COL[a][0],done:'C’est le '+COL[a][0]+'.',cols:cols,o:evOpts(P,a,n).map(function(i){return {v:i,h:'',c:'cl',st:'background:'+COL[i][1],a:COL[i][0]}})}}
+  if(d==='for'){P=rng(l===1?3:l===2?5:7);a=P[rnd(0,P.length-1)];
+    return {ans:a,big:'🔷',text:'Touche '+SHS[a][1]+'.',say:'Touche '+SHS[a][1],done:'C’est '+SHS[a][1]+'.',cols:cols,o:evOpts(P,a,n).map(function(i){return {v:i,h:'<svg viewBox="0 0 100 100" aria-hidden="true" fill="currentColor">'+SHS[i][2]+'</svg>',a:SHS[i][0]}})}}
+  if(d==='let'){P=l===1?[0,4,8,14,20,11,12,13]:rng(26);a=P[rnd(0,P.length-1)];var ch=String.fromCharCode(97+a);
+    return {ans:a,big:'🔤',text:'Touche la lettre '+(l>=3?ch.toUpperCase():ch)+'.',say:'Touche la lettre '+ch.toUpperCase(),done:'C’est la lettre '+ch.toUpperCase()+'.',cols:cols,o:evOpts(P,a,n).map(function(i){return {v:i,h:curSvg(i,16),a:'lettre '+String.fromCharCode(97+i)}})}}
+  if(d==='cmp'){var e=EMO[rnd(0,EMO.length-1)],mx=l===1?5:l===2?10:15,k=l===1?2:3,v=shuf(rng(mx).map(function(x){return x+1})).slice(0,k),least=l>1&&rnd(0,1)===1;a=0;
+    v.forEach(function(x,j){if(least?x<v[a]:x>v[a])a=j});
+    var q='Où y a-t-il '+(least?'le moins':'le plus')+' de '+NAMES[e];
+    return {ans:a,big:'⚖️',text:q+'\u00A0?',say:q,done:'Bien vu\u00A0!',cols:k===2?2:1,o:v.map(function(x,j){return {v:j,h:'<span class="eg">'+Array(x+1).join(e)+'</span>',a:x+' '+NAMES[e]}})}}
+  var mx2=l===1?5:l===2?10:20,t=l===1?0:l===2?rnd(0,1):2,m,txt,sy;
+  if(t===0){m=rnd(1,mx2-1);a=m+1;txt='Quel nombre vient après '+m;sy='Quel nombre vient après '+WORDS[m]}
+  else if(t===1){m=rnd(2,mx2);a=m-1;txt='Quel nombre vient avant '+m;sy='Quel nombre vient avant '+WORDS[m]}
+  else{m=rnd(1,mx2-2);a=m+1;txt='Quel nombre vient entre '+m+' et '+(m+2);sy='Quel nombre vient entre '+WORDS[m]+' et '+WORDS[m+2]}
+  P=[];for(i=Math.max(1,a-3);i<=Math.min(mx2,a+3);i++)P.push(i);
+  return {ans:a,big:'🔢',text:txt+'\u00A0?',say:sy,done:'C’est le '+WORDS[a]+'.',cols:cols,o:evOpts(P,a,n).map(function(i){return {v:i,h:digSvg(i,18),a:String(i)}})}
+}
+function evAsk(){
+  clearTimeout(rtimer);evTry=0;evLock=false;
+  var d=evDom==='mix'?['col','for','let','cmp','suit'][rnd(0,4)]:evDom;evCur=d;
+  var q=evMake(d,evp(d).l);evQ=q;
+  setBig(q.big);word.textContent=EVD.filter(function(x){return x[0]===d})[0][2];msg.textContent=q.text;speak(q.say);
+  var h=$('evch');h.innerHTML='';h.style.gridTemplateColumns='repeat('+q.cols+',1fr)';
+  q.o.forEach(function(o){var b=document.createElement('button');b.type='button';b.className='ch ev '+(o.c||'');if(o.st)b.setAttribute('style',o.st);b.innerHTML=o.h;b.setAttribute('aria-label',o.a);b.onclick=function(){evAnswer(o,b)};h.appendChild(b)});
+  evLog();
+}
+function evAnswer(o,b){
+  if(evLock||b.classList.contains('bad'))return;
+  var p=evp(evCur);
+  if(o.v===evQ.ans){
+    evLock=true;b.classList.add('good');
+    if(evTry===0){p.ok++;p.n++;p.s++;p.f=0;if(p.s>=3&&p.l<3){p.l++;p.s=0}}
+    setBig('😀');msg.textContent='Bravo'+sfx()+'\u00A0! '+evQ.done;speak('Bravo'+sfx()+'\u00A0! '+evQ.done);burst();evSave();evLog();
+    rtimer=setTimeout(evAsk,2400);
+  }else{
+    b.classList.add('bad');
+    if(evTry===0){p.n++;p.s=0;p.f++;if(p.f>=2&&p.l>1){p.l--;p.f=0}evSave();evLog()}
+    evTry++;msg.textContent='Essaie encore'+sfx()+'\u00A0: '+evQ.text;speak('Essaie encore'+sfx()+'. '+evQ.say);
+  }
+}
+function evLog(){
+  var h='<h3>Mon carnet</h3>';
+  EVD.slice(0,5).forEach(function(x){var p=evp(x[0]),pc=p.n?Math.round(p.ok*100/p.n):0;h+='<div class="evr"><span>'+x[1]+' '+x[2]+'</span><small>niveau '+p.l+' ('+p.ok+'/'+p.n+')</small><div class="evb"><i style="width:'+pc+'%"></i></div></div>'});
+  var t=0;for(var k in wbest)t+=wbest[k];
+  h+='<div class="evr"><span>✏️ Écriture</span><small>'+t+' ⭐</small></div><div class="evr"><span>🎯 Jeu</span><small>'+st.score+' ⭐</small></div>';
+  $('evlog').innerHTML=h;
+}
+function evOpen(){evAsk()}
+var evsel=$('evset');
+EVD.forEach(function(x){var o=document.createElement('option');o.value=x[0];o.textContent=x[1]+' '+x[2];evsel.appendChild(o)});
+evsel.value=evDom;
+evsel.onchange=function(){evDom=evsel.value;try{localStorage.setItem('jc-evdom',evDom)}catch(e){}evAsk()};
+$('evrst').onclick=function(){
+  var b=$('evrst');
+  if(!evT){b.textContent='Sûr\u00A0? Touche encore';evT=setTimeout(function(){evT=null;b.textContent='Remettre à zéro'},4000);return}
+  clearTimeout(evT);evT=null;b.textContent='Remettre à zéro';
+  EVP={};evSave();wbest={};st.score=0;try{localStorage.removeItem('jc-wr');localStorage.removeItem('jc-score')}catch(e){}evLog();
+};
+
 function setSnd(){$('snd').textContent=st.sound?'🔊':'🔇';$('snd').setAttribute('aria-pressed',st.sound)}
 $('snd').onclick=function(){st.sound=!st.sound;if(!st.sound)stopSpeech();setSnd();save()};
 setSnd();
@@ -692,6 +819,7 @@ $('t2').onclick=function(){setMode(2)};
 $('t3').onclick=function(){setMode(3)};
 $('t4').onclick=function(){setMode(4)};
 $('t5').onclick=function(){setMode(5)};
+$('t6').onclick=function(){setMode(6)};
 var deferred=null,box=$('instBox'),dg=$('diag');
 var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
 var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
