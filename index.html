@@ -437,10 +437,10 @@ function cssv(n){if(cssc[n])return cssc[n];var v=getComputedStyle(document.docum
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){cssc={};if(st.mode===4)wDraw()})}catch(e){}
 var DIG=[["M152 52 C108 50 92 110 92 150 C92 196 112 248 150 248 C190 248 208 196 208 150 C208 104 196 52 152 52"],["M110 100 L158 52 L158 248"],["M100 100 C100 40 200 40 200 100 C200 150 140 190 100 246 L206 246"],["M102 70 C110 44 196 44 196 100 C196 130 160 144 140 146 C176 146 206 160 206 200 C206 256 112 262 96 214"],["M172 52 C142 104 112 156 98 202 C140 200 180 188 210 170","M176 90 L172 250"],["M112 56 L102 134 C132 108 196 114 198 176 C200 236 120 262 96 220","M112 56 L196 56"],["M180 54 C130 80 96 150 96 190 C96 252 204 258 204 196 C204 140 120 140 98 190"],["M98 56 L204 56 L148 250","M120 150 L184 150"],["M150 148 C104 136 104 52 152 52 C200 52 200 136 150 148 C98 160 92 250 150 250 C208 250 202 160 150 148"],["M202 100 C202 40 100 40 100 100 C100 156 202 156 202 100 C202 170 180 230 130 250"]],DIGP=[];
 function dgP(d){return DIGP[d]||(DIGP[d]=DIG[d].map(function(q){var m=q.slice(1).split(' ');return {p:new Path2D(q),s:[+m[0],+m[1]]}}))}
-function dgParts(){return cur>=10?[[(cur/10)|0,98],[cur%10,202]]:[[cur,150]]}
-function strokeDigits(c,lw,dot){
-  var k=cur>=10?.72:1;c.lineCap='round';c.lineJoin='round';
-  dgParts().forEach(function(pt){
+function dgParts(n){n=n==null?cur:n;return n>=10?[[(n/10)|0,98],[n%10,202]]:[[n,150]]}
+function strokeDigits(c,lw,dot,n){
+  n=n==null?cur:n;var k=n>=10?.72:1;c.lineCap='round';c.lineJoin='round';
+  dgParts(n).forEach(function(pt){
     c.save();c.translate(pt[1],150);c.scale(k,k);c.translate(-150,-150);
     dgP(pt[0]).forEach(function(q){
       if(lw){c.lineWidth=lw/k;c.stroke(q.p)}
@@ -611,7 +611,7 @@ function slDraw(){
   if(slCat==='lettres')slLines();
   if(slShow&&slCat!=='libre'){
     sx.save();sx.globalAlpha=.3;sx.fillStyle=sx.strokeStyle='#f5f5f0';sx.textAlign='center';sx.lineCap='round';sx.lineJoin='round';
-    if(slCat==='chiffres'){sx.font='700 '+(slCur>=10?190:260)+'px Fredoka,"Trebuchet MS",sans-serif';sx.textBaseline='middle';sx.fillText(String(slCur),150,158)}
+    if(slCat==='chiffres'){strokeDigits(sx,18,null,slCur);sx.globalAlpha=.95;strokeDigits(sx,0,'#7be0a8',slCur)}
     else if(slCat==='lettres'){
       if(slLow){sx.lineWidth=18;curP(slCur).forEach(function(q){if(q.p)sx.stroke(q.p);else{sx.beginPath();sx.arc(q.dot[0],q.dot[1],9,0,6.3);sx.fill()}});
         sx.globalAlpha=.95;sx.fillStyle='#7be0a8';curP(slCur).forEach(function(q){if(q.s){sx.beginPath();sx.arc(q.s[0],q.s[1],7,0,6.3);sx.fill()}})}
@@ -634,7 +634,7 @@ function slEnd(){slDown=false;slPen=null}
 sl.addEventListener('pointerup',slEnd);sl.addEventListener('pointercancel',slEnd);
 function slInfo(say){
   var ch=String.fromCharCode(65+slCur);
-  if(slCat==='chiffres'){setBig(slCur);word.textContent=WORDS[slCur];msg.textContent='Trace le chiffre à la craie.';slTxt='Le '+WORDS[slCur]}
+  if(slCat==='chiffres'){setBigH(digSvg(slCur,16));word.textContent=WORDS[slCur];msg.textContent='Trace le chiffre à la craie.';slTxt='Le '+WORDS[slCur]}
   else if(slCat==='lettres'){var L=LET[slCur];if(slLow)setBigH(curSvg(slCur,12));else setBig(ch);word.textContent=L[0];msg.textContent=ch+' comme '+L[0]+' '+L[1];slTxt='La lettre '+ch+', comme '+L[0]}
   else if(slCat==='formes'){var f=SH[slCur];setBig(f[1]);word.textContent=f[0];msg.textContent='Suis les points pour tracer '+f[2]+'.';slTxt='Trace '+f[2]}
   else{setBig('🎨');word.textContent='';msg.textContent='Dessine ce que tu veux avec la craie.';slTxt=''}
@@ -648,6 +648,7 @@ function slPick(){
     var b=document.createElement('button');b.type='button';b.className='pk';
     b.textContent=slCat==='chiffres'?i:slCat==='lettres'?(slLow?String.fromCharCode(97+i):String.fromCharCode(65+i)):SH[i][1];
     if(slCat==='formes')b.setAttribute('aria-label',SH[i][0]);
+    if(slCat==='chiffres'){b.innerHTML=digSvg(i,18);b.setAttribute('aria-label',String(i))}
     if(slCat==='lettres'&&slLow){b.innerHTML=curSvg(i,16);b.setAttribute('aria-label','lettre '+String.fromCharCode(97+i))}
     b.setAttribute('aria-pressed',i===slCur);
     b.onclick=function(){slCur=i;slSt=[];slPick();slDraw();slInfo(true)};
